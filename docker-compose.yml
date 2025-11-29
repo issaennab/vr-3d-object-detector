@@ -1,0 +1,24 @@
+services:
+  vr-detector:
+    build: .
+    container_name: vr-3d-object-detector
+    ports:
+      - "8000:8000"
+    environment:
+      - PYTHONUNBUFFERED=1
+      - TORCH_FORCE_WEIGHTS_ONLY_LOAD=0
+    volumes:
+      # Optional: Mount app for development (hot reload)
+      # - ./app:/app/app
+      # Cache YOLO models to avoid re-downloading
+      - yolo-models:/root/.cache/ultralytics
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+volumes:
+  yolo-models:
