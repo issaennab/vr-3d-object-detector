@@ -4,6 +4,7 @@ from fastapi import FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
 from app.models import DetectionRequest, DetectionResponse
 from app.detector import YOLODetector
+from app.dual_detector import DualYOLODetector
 
 # Configure logging
 logging.basicConfig(
@@ -23,8 +24,28 @@ async def lifespan(app: FastAPI):
     
     # Startup: Initialize YOLO model
     logger.info("🚀 Starting VR Object Detector API...")
-    detector = YOLODetector(model_name="yolov8n.pt", confidence_threshold=0.4)
-    logger.info("✅ YOLO model loaded and ready!")
+    
+    # Support custom model via environment variable
+    import os
+    model_path = os.getenv("MODEL_PATH", "yolov8n.pt")
+    custom_model_path = os.getenv("CUSTOM_MODEL_PATH", None)
+    confidence = float(os.getenv("CONFIDENCE_THRESHOLD", "0.4"))
+    
+    # Use dual detector if custom model is specified
+    if custom_model_path:
+        logger.info(f"🔄 Using DUAL detector mode")
+        logger.info(f"COCO Model: {model_path}, Custom Model: {custom_model_path}")
+        detector = DualYOLODetector(
+            coco_model_path=model_path,
+            custom_model_path=custom_model_path,
+            confidence=confidence
+        )
+        logger.info("✅ Dual YOLO models loaded and ready!")
+    else:
+        logger.info(f"📦 Using SINGLE detector mode")
+        logger.info(f"Model: {model_path}, Confidence: {confidence}")
+        detector = YOLODetector(model_name=model_path, confidence_threshold=confidence)
+        logger.info("✅ YOLO model loaded and ready!")
     
     yield
     
